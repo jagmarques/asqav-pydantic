@@ -8,7 +8,7 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, hz-ci-light]
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -39,7 +39,7 @@ jobs:
         run: pytest -v
 
   ci-ok:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, hz-ci-light]
     needs: test
     timeout-minutes: 5
     steps:
