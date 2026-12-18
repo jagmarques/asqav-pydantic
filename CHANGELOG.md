@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.3 - 2026-12-10
+## 0.1.3 - 2026-12-18
 
 - Add the PyPI OIDC trusted publishing workflow (#28)
 - Run CI on the self-hosted Hetzner runners (#25)
