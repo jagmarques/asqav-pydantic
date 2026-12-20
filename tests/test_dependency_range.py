@@ -27,7 +27,7 @@ def test_declared_range_admits_installed_pydantic_ai():
     )
 
 
-def test_range_for_the_previous_major_excludes_installed_pydantic_ai():
+def test_rejects_previous_major_range_for_installed_pydantic_ai():
     installed = Version(version("pydantic-ai"))
     previous = Requirement(f"pydantic-ai>={installed.major - 1}.0.0,<{installed.major}.0.0")
     assert not _admits(previous, installed), f"{previous} must not admit {installed}"
