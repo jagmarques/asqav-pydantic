@@ -4,19 +4,20 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
+import asqav
 import pytest
 
 
 @pytest.fixture()
 def mock_asqav():
-    """Mock asqav.init() and Agent so no real API calls are made."""
+    """Initialize the SDK with a test key and mock Agent so no real API calls are made."""
     mock_agent = MagicMock()
     mock_agent.sign.return_value = MagicMock(
         signature="mock-sig",
         timestamp=1234567890.0,
     )
+    asqav.init(api_key="sk_test_key")
     with (
-        patch("asqav.client._api_key", "sk_test_key"),
         patch("asqav.client.Agent.create", return_value=mock_agent),
         patch("asqav.client.Agent.get", return_value=mock_agent),
     ):
