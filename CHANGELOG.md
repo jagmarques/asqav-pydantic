@@ -2,6 +2,7 @@
 
 ## 0.1.3 - 2026-12-18
 
+- Raise the dependency limits to `asqav>=0.10.15,<0.11.0` and `pydantic-ai>=1.80.0,<2.0.0` (0.1.2 allowed `asqav>=0.2.15` and `pydantic-ai>=0.1.0`)
 - Add the PyPI OIDC trusted publishing workflow (#28)
 - Run CI on the self-hosted Hetzner runners (#25)
 - Align the Pydantic hook docs with observed execution (#23)
