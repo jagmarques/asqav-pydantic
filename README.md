@@ -26,8 +26,8 @@ pip install "asqav-pydantic @ git+https://github.com/jagmarques/asqav-pydantic.g
 
 For a local checkout, run `pip install .` in its root. The package requires Python
 3.10 or later, PydanticAI 1.80.0 or later within the 1.x series, and the Asqav SDK
-from 0.10.10 up to, but excluding, 0.11.0. The example is tested with PydanticAI
-1.80.0 and Asqav 0.10.10 on Python 3.12.
+from 0.10.15 up to, but excluding, 0.11.0. The example is tested with PydanticAI
+1.80.0 and Asqav 0.10.15 on Python 3.12.
 
 ## Usage: record tool-call events
 

@@ -16,7 +16,7 @@ def mock_asqav():
         timestamp=1234567890.0,
     )
     with (
-        patch("asqav.client._api_key", "sk_test_key"),
+        patch("asqav.client._transport._api_key", "sk_test_key"),
         patch("asqav.client.Agent.create", return_value=mock_agent),
         patch("asqav.client.Agent.get", return_value=mock_agent),
     ):
