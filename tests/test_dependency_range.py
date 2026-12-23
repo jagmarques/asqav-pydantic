@@ -28,9 +28,10 @@ def test_declared_range_admits_installed_pydantic_ai():
 
 
 def test_rejects_previous_major_range_for_installed_pydantic_ai():
-    installed = Version(version("pydantic-ai"))
-    previous = Requirement(f"pydantic-ai>={installed.major - 1}.0.0,<{installed.major}.0.0")
-    assert not _admits(previous, installed), f"{previous} must not admit {installed}"
+    req = _pydantic_ai_requirement()
+    assert not _admits(req, Version("1.80.0")), (
+        f"asqav-pydantic declares {req}, which admits pydantic-ai 1.80.0"
+    )
 
 
 def test_declared_range_covers_only_the_major_of_its_floor():
