@@ -24,17 +24,25 @@ def test_readme_with_real_pydantic(case, tool_error):
 
 
 def run_probe(case: str, tool_error: bool) -> None:
-    """Count actual tool dispatch and intercept only the SDK's HTTP boundary."""
+    """Count actual tool dispatch and intercept only the SDK's HTTP boundary.
+
+    The SDK sends through httpx when it is installed and through urllib otherwise.
+    """
+    import contextlib
     import functools
     import hashlib
+    import io
     import json
     import os
     import re
     import socket
+    import urllib.error
+    import urllib.request
     from importlib.metadata import version
+    from importlib.util import find_spec
     from unittest.mock import patch
+    from urllib.parse import urlsplit
 
-    import httpx
     import pydantic_ai
     from asqav.canonicalize import canonicalize_action
     from pydantic_ai import models
@@ -60,11 +68,13 @@ def run_probe(case: str, tool_error: bool) -> None:
 
         return actual_agent(*args, tools=[counted], **kwargs)
 
-    def send(_client, request, **kwargs):
-        assert request.url.host == "api.asqav.com", request.url
-        body = json.loads(request.content)
-        if request.url.path.endswith("/agents/create"):
-            data = {
+    def respond(url, content):
+        """Return the status and JSON body, or None when the connection fails."""
+        target = urlsplit(url)
+        assert target.hostname == "api.asqav.com", url
+        body = json.loads(content)
+        if target.path.endswith("/agents/create"):
+            return 200, {
                 "agent_id": "agent_test",
                 "name": body["name"],
                 "public_key": "test_key",
@@ -73,31 +83,54 @@ def run_probe(case: str, tool_error: bool) -> None:
                 "capabilities": [],
                 "created_at": 0,
             }
-        else:
-            assert request.url.path.endswith("/agents/agent_test/sign"), request.url
-            state["requests"].append(body)
-            if case == "refused":
-                return httpx.Response(403, json={"detail": "Test refusal"}, request=request)
-            if case == "transport_error":
+        assert target.path.endswith("/agents/agent_test/sign"), url
+        state["requests"].append(body)
+        if case == "refused":
+            return 403, {"detail": "Test refusal"}
+        if case == "transport_error":
+            return None
+        return 200, {
+            "signature": "test_signature",
+            "signature_id": "signature_test",
+            "action_id": "action_test",
+            "timestamp": 0,
+            "verification_url": "https://example.invalid/test",
+        }
+
+    def urlopen(request, **kwargs):
+        answer = respond(request.full_url, request.data)
+        if answer is None:
+            raise urllib.error.URLError("Test connection failure")
+        status, data = answer
+        stream = io.BytesIO(json.dumps(data).encode())
+        if status != 200:
+            raise urllib.error.HTTPError(request.full_url, status, "Test refusal", None, stream)
+        return stream
+
+    transports = [patch.object(urllib.request, "urlopen", urlopen)]
+    if find_spec("httpx"):
+        import httpx
+
+        def send(_client, request, **kwargs):
+            answer = respond(str(request.url), request.content)
+            if answer is None:
                 raise httpx.ConnectError("Test connection failure", request=request)
-            data = {
-                "signature": "test_signature",
-                "signature_id": "signature_test",
-                "action_id": "action_test",
-                "timestamp": 0,
-                "verification_url": "https://example.invalid/test",
-            }
-        return httpx.Response(200, json=data, request=request)
+            status, data = answer
+            return httpx.Response(status, json=data, request=request)
+
+        transports.append(patch.object(httpx.Client, "send", send))
 
     readme = Path(__file__).resolve().parents[1] / "README.md"
     code = re.findall(r"```python\n(.*?)```", readme.read_text(), re.S)[0]
     namespace = {}
     with (
+        contextlib.ExitStack() as http,
         patch.object(pydantic_ai, "Agent", counted_agent),
-        patch.object(httpx.Client, "send", send),
         patch.object(socket.socket, "connect", side_effect=AssertionError("Network forbidden")),
         patch.object(socket.socket, "connect_ex", side_effect=AssertionError("Network forbidden")),
     ):
+        for transport in transports:
+            http.enter_context(transport)
         try:
             exec(compile(code, str(readme), "exec"), namespace)
         except RuntimeError as exc:
