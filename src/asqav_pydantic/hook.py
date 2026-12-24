@@ -51,13 +51,12 @@ class AsqavHooks(AsqavAdapter):
             tool_def: ToolDefinition,
             args: dict[str, Any],
         ) -> dict[str, Any]:
-            input_preview = str(args)[:_MAX_LEN] if args else ""
             try:
                 self._sign_action(
                     "tool:start",
                     {
                         "tool": call.tool_name,
-                        "input": input_preview,
+                        "input": str(args)[:_MAX_LEN] if args else "",
                     },
                 )
             except Exception as exc:
